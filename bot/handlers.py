@@ -37,7 +37,6 @@ from bot.keyboards import (
     get_admin_solve_grade_keyboard,
     get_firebase_status_keyboard
 )
-from solver.qureo_client import QureoClient
 from solver.gemini_solver import GeminiSolver
 from solver.answers_db import answers_db
 
@@ -224,7 +223,8 @@ def get_session(user_id: int) -> Dict[str, Any]:
     return user_sessions[user_id]
 
 
-def get_user_client(user_id: int) -> QureoClient:
+def get_user_client(user_id: int):
+    from solver.qureo_client import QureoClient
     """الحصول على كائن QureoClient مستقل تماماً لكل مستخدم لضمان عزل المتصفح والبيانات"""
     sess = get_session(user_id)
     if sess["client"] is None:
@@ -527,12 +527,12 @@ async def cb_change_grade(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "btn_about_bot")
 async def cb_about_bot(callback: CallbackQuery):
-    """عرض معلومات البوت والمطور مينا شحاتة برنابا SE eng"""
+    """عرض معلومات البوت والمطور يوسف أبو عطوه SE eng"""
     about_text = (
         "ℹ️ **معلومات البوت والمطور:**\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         "👨‍💻 **مطور هذا البوت:**\n"
-        "**مينا شحاتة برنابا**\n"
+        "**يوسف أبو عطوه**\n"
         "*(SE eng)*\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         "⚡ **عن البوت:**\n"

@@ -172,26 +172,29 @@ async def main():
     except Exception as e_srv:
         logger.warning(f"⚠️ تعذر تشغيل خادم فحص الصحة على المنفذ {Config.PORT}: {e_srv}")
 
-    # 0.5. التحقق الاستباقي من جاهزية متصفح Playwright Chromium على السيرفر
-    try:
-        import subprocess
-        print("🌐 [Browser Setup] فحص جاهزية متصفح Chromium الخاص بـ Playwright...")
-        subprocess.run(
-            [sys.executable, "-m", "playwright", "install", "chromium"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=120
-        )
-        if sys.platform != "win32":
+    # 0.5. تخطي تثبيت Chromium على Android/Termux
+    if 'ANDROID_ROOT' in os.environ or 'com.termux' in os.environ.get('PREFIX', ''):
+        print('ℹ️ [Browser Setup] Android/Termux: تم تخطي تثبيت Chromium؛ وظائف المتصفح غير متاحة.')
+    else:
+        try:
+            import subprocess
+            print("🌐 [Browser Setup] فحص جاهزية متصفح Chromium الخاص بـ Playwright...")
             subprocess.run(
-                [sys.executable, "-m", "playwright", "install-deps", "chromium"],
+                [sys.executable, "-m", "playwright", "install", "chromium"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=120
             )
-        print("✅ [Browser Setup] متصفح Chromium واعتمادات النظام جاهزة للعمل 100%!")
-    except Exception as e_pw:
-        print(f"ℹ️ [Browser Setup] فحص المتصفح: {e_pw}")
+            if sys.platform != "win32":
+                subprocess.run(
+                    [sys.executable, "-m", "playwright", "install-deps", "chromium"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=120
+                )
+            print("✅ [Browser Setup] انتهى فحص المتصفح.")
+        except Exception as e_pw:
+            print(f"ℹ️ [Browser Setup] فحص المتصفح: {e_pw}")
 
     # 1. إحصائيات بنك البيانات المحلي
     from solver.answers_db import answers_db
