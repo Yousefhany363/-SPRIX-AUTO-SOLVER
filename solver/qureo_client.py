@@ -4,7 +4,6 @@ import sys
 import random
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
-from playwright.async_api import async_playwright, Browser, BrowserContext, Page
 from config import Config
 from solver.gemini_solver import GeminiSolver
 from solver.qureo_api import QureoAPI
@@ -16,9 +15,9 @@ class QureoClient:
     def __init__(self, headless: bool = False):
         self.headless = headless
         self.playwright = None
-        self.browser: Optional[Browser] = None
-        self.context: Optional[BrowserContext] = None
-        self.page: Optional[Page] = None
+        self.browser: Optional[Any] = None
+        self.context: Optional[Any] = None
+        self.page: Optional[Any] = None
         self.is_running = False
         self.active_course_url = Config.DEFAULT_COURSE_URL
         self.api = QureoAPI()
@@ -261,8 +260,34 @@ class QureoClient:
             is_linux_no_display = sys.platform != "win32" and "DISPLAY" not in os.environ and "WAYLAND_DISPLAY" not in os.environ
             run_headless = True if is_linux_no_display else self.headless
 
+            # Import Playwright only when browser automation is requested. This keeps
+            # the Telegram bot and its non-browser features usable on Termux/Android.
+            try:
+                from playwright.async_api import async_playwright
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Browser automation is unavailable: the Playwright Python package "
+                    "is not installed in this environment. Termux/Android is not a "
+                    "supported local Chromium runtime; run the browser worker on Linux "
+                    "or Docker and configure a compatible remote browser endpoint."
+                ) from exc
+
             print(f"Launching Playwright Chromium (headless={run_headless})...")
             self.playwright = await async_playwright().start()
+
+            # Optional remote Chromium endpoint for deployments where the bot and
+            # browser run on separate machines. Each user gets an isolated context.
+            cdp_url = os.getenv("PLAYWRIGHT_CDP_URL", "").strip()
+            if cdp_url:
+                self.browser = await self.playwright.chromium.connect_over_cdp(cdp_url)
+                self.context = await self.browser.new_context(
+                    viewport={"width": 1280, "height": 800},
+                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+                )
+                self.page = await self.context.new_page()
+                self.api.set_page(self.page)
+                print("Connected to remote Chromium using an isolated browser context.")
+                return
 
             # حزمة أعلام كروميوم المتوافقة 100% مع بيئات السيرفرات والحاويات لمنع تعطل Crashpad والخطأ 22
             launch_args = [

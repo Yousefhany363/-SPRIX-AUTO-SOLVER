@@ -1,0 +1,8 @@
+# Termux/Android dependencies for the Telegram bot and local SQLite features.
+# Browser automation is intentionally excluded: Playwright Chromium is not a
+# supported native Android/Termux runtime. Use Docker/Linux for browser solving.
+aiogram>=3.31.0
+google-genai>=2.30.0
+python-dotenv>=1.2.0
+pillow>=13.0.0
+aiohttp>=3.10.0
